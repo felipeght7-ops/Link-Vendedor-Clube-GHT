@@ -118,14 +118,14 @@ export function SellerLogin({
         <div
           role="tablist"
           aria-label="Modo de acesso do vendedor"
-          className="mt-5 grid grid-cols-2 gap-1.5 rounded-xl border border-amber-400/20 bg-[#050f20] p-1"
+          className="mt-5 grid grid-cols-[0.75fr_1.25fr] gap-1.5 rounded-xl border border-amber-400/20 bg-[#050f20] p-1"
         >
           <button
             type="button"
             role="tab"
             aria-selected={mode === 'login'}
             onClick={() => switchMode('login')}
-            className={`min-h-[44px] rounded-lg px-3 py-2 text-sm font-semibold transition-colors whitespace-nowrap ${
+            className={`min-h-[44px] flex items-center justify-center rounded-lg px-2 sm:px-3 py-2 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${
               mode === 'login'
                 ? 'bg-amber-400 text-[#050d1a] shadow-sm'
                 : 'text-slate-300 hover:text-white'
@@ -138,7 +138,7 @@ export function SellerLogin({
             role="tab"
             aria-selected={mode === 'register'}
             onClick={() => switchMode('register')}
-            className={`min-h-[44px] rounded-lg px-3 py-2 text-sm font-semibold transition-colors whitespace-nowrap ${
+            className={`min-h-[44px] flex items-center justify-center rounded-lg px-2 sm:px-3 py-2 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${
               mode === 'register'
                 ? 'bg-amber-400 text-[#050d1a] shadow-sm'
                 : 'text-slate-300 hover:text-white'

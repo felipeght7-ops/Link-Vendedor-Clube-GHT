@@ -640,8 +640,6 @@ export default function App() {
     <div className="min-h-dvh flex flex-col">
       <Header
         clubName={clubConfig.clubName}
-        tagline={clubConfig.tagline}
-        phone={clubConfig.phone}
         sellerName={sellerSession?.displayName}
         onLogoutSeller={sellerSession ? handleLogoutSeller : undefined}
       />
