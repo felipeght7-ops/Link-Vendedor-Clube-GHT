@@ -148,3 +148,187 @@ export function buildWhatsAppUrl(phoneDigits: string, message: string): string {
   const withCountry = clean.startsWith('55') && clean.length >= 12 ? clean : `55${clean}`;
   return `https://wa.me/${withCountry}?text=${encodeURIComponent(message)}`;
 }
+
+export interface ContractParams {
+  clubName: string;
+  clientName: string;
+  clientCpf: string;
+  clientPhone: string;
+  address: string;
+  neighborhood: string;
+  planName: string;
+  monthlyValue: number;
+  dueDay: number;
+  sellerName?: string;
+}
+
+export function buildContractText(params: ContractParams): string {
+  const nome = params.clientName.trim() || '[Nome do Assinante]';
+  const cpf = params.clientCpf.trim() || '[CPF]';
+  const tel = params.clientPhone.trim() || '[Telefone]';
+  const end = [params.address.trim(), params.neighborhood.trim()]
+    .filter(Boolean)
+    .join(' - ') || '[Endereço]';
+  const valor = formatBRL(params.monthlyValue);
+
+  return [
+    `TERMO DE ADESÃO AO PACOTE DE HIGIENIZAÇÃO PROGRAMADA — ${params.clubName.toUpperCase()}`,
+    '',
+    `CONTRATANTE (ASSINANTE): ${nome}, inscrito(a) no CPF nº ${cpf}, telefone ${tel}, residente em ${end}.`,
+    `CONTRATADA: ${params.clubName}${params.sellerName ? ` (Atendimento por: ${params.sellerName})` : ''}.`,
+    '',
+    `CLÁUSULA 1ª — DO OBJETO:`,
+    `O presente termo tem por objeto a adesão ao Pacote de Higienização Programada "${params.planName}", com mensalidade fixa de ${valor} e vencimento todo dia ${params.dueDay} de cada mês.`,
+    '',
+    `CLÁUSULA 2ª — DA NATUREZA DO PACOTE E NÃO DEVOLUÇÃO EM DINHEIRO:`,
+    `As mensalidades quitadas destinam-se exclusivamente ao custeio e disponibilização dos atendimentos programados de higienização previstos no pacote contratado. As partes reconhecem expressamente que este pacote NÃO constitui aplicação financeira, conta de depósito ou garantia pecuniária, NÃO sendo devida qualquer conversão, saque ou devolução de valores em dinheiro em nenhuma hipótese após o prazo legal.`,
+    '',
+    `CLÁUSULA 3ª — DO PRAZO LEGAL E DO CANCELAMENTO:`,
+    `Em caso de contratação externa, fica resguardado o prazo legal de 7 (sete) dias corridos previsto no art. 49 do Código de Defesa do Consumidor caso nenhum serviço tenha sido utilizado. Decorrido esse prazo, eventual cancelamento interrompe apenas as cobranças futuras, sem devolução em dinheiro das mensalidades já quitadas referentes à cobertura do ciclo vigente.`,
+    '',
+    `CLÁUSULA 4ª — DA ASSINATURA ELETRÔNICA E ACEITE:`,
+    `O(A) CONTRATANTE declara ter lido integralmente as cláusulas acima, concordando de forma livre e inequívoca com a contratação do Pacote de Higienização Programada e com a impossibilidade de devolução em dinheiro, reconhecendo a validade jurídica desta assinatura eletrônica nos termos do art. 10, § 2º, da MP nº 2.200-2/2001 e da Lei nº 14.063/2020.`,
+  ].join('\n');
+}
+
+function wrapCanvasLines(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number
+): string[] {
+  const paragraphs = text.split('\n');
+  const lines: string[] = [];
+
+  for (const para of paragraphs) {
+    if (!para.trim()) {
+      lines.push('');
+      continue;
+    }
+    const words = para.split(' ');
+    let current = '';
+    for (const word of words) {
+      const test = current ? `${current} ${word}` : word;
+      if (ctx.measureText(test).width > maxWidth && current) {
+        lines.push(current);
+        current = word;
+      } else {
+        current = test;
+      }
+    }
+    if (current) lines.push(current);
+  }
+  return lines;
+}
+
+export async function generateSignedContractPng(params: {
+  clubName: string;
+  contractText: string;
+  signatureDataUrl: string;
+  clientName: string;
+  clientCpf: string;
+  accessCode: string;
+  saleId: string;
+  signedAtIso: string;
+}): Promise<string> {
+  const width = 900;
+  const padding = 52;
+  const contentWidth = width - padding * 2;
+
+  const measureCanvas = document.createElement('canvas');
+  const mCtx = measureCanvas.getContext('2d');
+  if (!mCtx) return params.signatureDataUrl;
+
+  mCtx.font = '18px Arial, Helvetica, sans-serif';
+  const wrappedLines = wrapCanvasLines(mCtx, params.contractText, contentWidth);
+  const lineHeight = 27;
+  const headerHeight = 120;
+  const textHeight = wrappedLines.length * lineHeight;
+  const signatureBoxHeight = 220;
+  const footerHeight = 90;
+  const totalHeight = headerHeight + textHeight + signatureBoxHeight + footerHeight;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = totalHeight;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return params.signatureDataUrl;
+
+  // White paper background
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, width, totalHeight);
+
+  // Navy header band
+  ctx.fillStyle = '#071322';
+  ctx.fillRect(0, 0, width, 92);
+
+  ctx.fillStyle = '#fbbf24';
+  ctx.font = 'bold 14px Arial, Helvetica, sans-serif';
+  ctx.fillText('COMPROVANTE DE CONTRATO DIGITAL ASSINADO', padding, 36);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 24px Arial, Helvetica, sans-serif';
+  ctx.fillText(params.clubName, padding, 68);
+
+  // Body text
+  ctx.fillStyle = '#0f172a';
+  let y = headerHeight + 10;
+  for (const line of wrappedLines) {
+    if (!line) {
+      y += lineHeight * 0.6;
+      continue;
+    }
+    const isHeading = line.startsWith('CLÁUSULA') || line.startsWith('TERMO DE ADESÃO');
+    ctx.font = isHeading
+      ? 'bold 18px Arial, Helvetica, sans-serif'
+      : '17px Arial, Helvetica, sans-serif';
+    ctx.fillText(line, padding, y);
+    y += lineHeight;
+  }
+
+  // Signature area
+  y += 22;
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(padding, y, contentWidth, 165);
+
+  ctx.fillStyle = '#475569';
+  ctx.font = 'bold 14px Arial, Helvetica, sans-serif';
+  ctx.fillText('ASSINATURA DIGITAL DO(A) CONTRATANTE:', padding + 16, y + 26);
+
+  if (params.signatureDataUrl) {
+    await new Promise<void>((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSigW = 360;
+        const maxSigH = 105;
+        const scale = Math.min(maxSigW / img.width, maxSigH / img.height, 1);
+        const drawW = img.width * scale;
+        const drawH = img.height * scale;
+        ctx.drawImage(img, padding + 20, y + 38, drawW, drawH);
+        resolve();
+      };
+      img.onerror = () => resolve();
+      img.src = params.signatureDataUrl;
+    });
+  }
+
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 15px Arial, Helvetica, sans-serif';
+  ctx.fillText(
+    `${params.clientName} · CPF ${params.clientCpf}`,
+    padding + 16,
+    y + 152
+  );
+
+  // Audit footer
+  const signedFormatted = new Date(params.signedAtIso).toLocaleString('pt-BR');
+  ctx.fillStyle = '#64748b';
+  ctx.font = '13px Arial, Helvetica, sans-serif';
+  ctx.fillText(
+    `Assinado eletronicamente em ${signedFormatted} · Código ${params.accessCode} · Registro ${params.saleId}`,
+    padding,
+    y + 202
+  );
+
+  return canvas.toDataURL('image/png');
+}

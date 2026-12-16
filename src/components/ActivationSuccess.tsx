@@ -3,10 +3,17 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  Download,
+  FileCheck2,
+  Loader2,
   MessageCircle,
   UserPlus,
 } from 'lucide-react';
-import { buildWhatsAppUrl, formatBRL } from '../lib/utils';
+import {
+  buildWhatsAppUrl,
+  formatBRL,
+  generateSignedContractPng,
+} from '../lib/utils';
 import type { ActivatedCustomerResult } from '../types/club';
 import { ClientAppQrCard } from './ClientAppQrCard';
 
@@ -22,6 +29,7 @@ export function ActivationSuccess({
   onRegisterNew,
 }: ActivationSuccessProps) {
   const [copied, setCopied] = useState(false);
+  const [isGeneratingContract, setIsGeneratingContract] = useState(false);
 
   const handleCopyLink = async () => {
     try {
@@ -46,10 +54,39 @@ export function ActivationSuccess({
     }
   };
 
+  const handleDownloadContract = async () => {
+    setIsGeneratingContract(true);
+    try {
+      const pngUrl = await generateSignedContractPng({
+        clubName,
+        contractText: result.contractText,
+        signatureDataUrl: result.signatureDataUrl,
+        clientName: result.clientName,
+        clientCpf: result.clientCpf,
+        accessCode: result.accessCode,
+        saleId: result.saleId,
+        signedAtIso: result.signedAt,
+      });
+
+      const link = document.createElement('a');
+      link.href = pngUrl;
+      link.download = `contrato-${result.customerLogin}-${result.accessCode}.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } finally {
+      setIsGeneratingContract(false);
+    }
+  };
+
+  const signedFormatted = new Date(result.signedAt).toLocaleString('pt-BR');
+
   const welcomeMessage = [
     `Olá, ${result.clientName}! Seja bem-vindo(a) ao ${clubName}!`,
     '',
     `Seu Pacote de Higienização Programada (${result.planDisplayName}) já está ativo com mensalidade fixa de ${formatBRL(result.monthlyValue)} e vencimento todo dia ${result.dueDay}.`,
+    '',
+    `Termo de adesão assinado digitalmente em ${signedFormatted}.`,
     '',
     'Acesse seu cartão digital pelo link abaixo:',
     result.clientAppUrl,
@@ -78,7 +115,7 @@ export function ActivationSuccess({
           Cliente ativado no sistema!
         </h2>
         <p className="mt-1.5 text-sm text-slate-600 max-w-md">
-          O cadastro de <strong className="font-semibold text-slate-900">{result.clientName}</strong> foi registrado com sucesso no Pacote de Higienização Programada.
+          O cadastro e o contrato digital de <strong className="font-semibold text-slate-900">{result.clientName}</strong> foram registrados com sucesso.
         </p>
       </div>
 
@@ -112,6 +149,52 @@ export function ActivationSuccess({
           </dd>
         </div>
       </dl>
+
+      {/* Comprovante do Contrato Assinado */}
+      <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5">
+            <FileCheck2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
+            <div>
+              <p className="text-sm font-bold text-slate-900">
+                Contrato Assinado Digitalmente
+              </p>
+              <p className="text-xs text-slate-600">
+                Registrado em {signedFormatted} · CPF <span className="font-numeric">{result.clientCpf}</span>
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleDownloadContract}
+            disabled={isGeneratingContract}
+            className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-emerald-600 bg-white px-3.5 py-2 text-xs sm:text-sm font-bold text-emerald-800 transition-colors hover:bg-emerald-50 shrink-0"
+          >
+            {isGeneratingContract ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                Gerando...
+              </>
+            ) : (
+              <>
+                <Download className="h-4 w-4" aria-hidden="true" />
+                Baixar Contrato Assinado
+              </>
+            )}
+          </button>
+        </div>
+
+        {result.signatureDataUrl && (
+          <div className="mt-3 flex items-center justify-center rounded-lg border border-slate-200 bg-white p-2">
+            <img
+              src={result.signatureDataUrl}
+              alt={`Assinatura digital de ${result.clientName}`}
+              className="h-16 w-auto object-contain"
+            />
+          </div>
+        )}
+      </div>
 
       {/* QR Code para o cliente baixar o app e validar cadastro */}
       <div className="mt-5">
