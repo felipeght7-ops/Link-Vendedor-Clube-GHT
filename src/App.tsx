@@ -1,6 +1,8 @@
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { QrCode } from 'lucide-react';
 import { ActivationSuccess } from './components/ActivationSuccess';
+import { ClientAppQrCard } from './components/ClientAppQrCard';
 import { CustomerForm } from './components/CustomerForm';
 import { Header } from './components/Header';
 import { PlanSelector } from './components/PlanSelector';
@@ -180,6 +182,7 @@ export default function App() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [activatedResult, setActivatedResult] =
     useState<ActivatedCustomerResult | null>(null);
+  const [showQrModal, setShowQrModal] = useState<boolean>(false);
 
   const loadClubConfig = useCallback(async () => {
     setIsLoadingClub(true);
@@ -681,10 +684,37 @@ export default function App() {
                 onChangeField={handleFieldChange}
                 onSubmit={handleSubmit}
               />
+
+              <div className="flex justify-center pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowQrModal(true)}
+                  className="inline-flex min-h-[46px] items-center gap-2 rounded-xl border border-amber-400/40 bg-[#081730]/90 px-4 py-2.5 text-sm font-semibold text-amber-300 transition-colors hover:border-amber-300 hover:text-amber-200"
+                >
+                  <QrCode className="h-4 w-4" aria-hidden="true" />
+                  Mostrar QR Code do App para o Cliente
+                </button>
+              </div>
             </div>
           )}
         </div>
       </main>
+
+      {showQrModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="QR Code do App do Cliente"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowQrModal(false);
+          }}
+        >
+          <div className="w-full max-w-md">
+            <ClientAppQrCard onClose={() => setShowQrModal(false)} />
+          </div>
+        </div>
+      )}
 
       <footer className="py-5 text-center text-xs text-slate-400 px-4">
         <span>{clubConfig.clubName}</span>

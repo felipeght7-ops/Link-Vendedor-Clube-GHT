@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { buildWhatsAppUrl, formatBRL } from '../lib/utils';
 import type { ActivatedCustomerResult } from '../types/club';
+import { ClientAppQrCard } from './ClientAppQrCard';
 
 interface ActivationSuccessProps {
   result: ActivatedCustomerResult;
@@ -112,10 +113,15 @@ export function ActivationSuccess({
         </div>
       </dl>
 
+      {/* QR Code para o cliente baixar o app e validar cadastro */}
+      <div className="mt-5">
+        <ClientAppQrCard />
+      </div>
+
       {/* Link do app do cliente */}
-      <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+      <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
         <p className="text-xs font-semibold text-slate-600">
-          Link exclusivo do app do cliente
+          Link exclusivo de acesso do assinante
         </p>
         <p className="mt-1 break-all font-mono text-xs text-slate-700 select-all">
           {result.clientAppUrl}
