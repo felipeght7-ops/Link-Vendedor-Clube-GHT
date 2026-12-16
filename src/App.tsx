@@ -9,7 +9,6 @@ import { PlanSelector } from './components/PlanSelector';
 import { SellerLogin } from './components/SellerLogin';
 import { db } from './lib/firebase';
 import {
-  buildContractText,
   buildCustomerLoginBase,
   CARE_DEFAULT_TAGLINE,
   CLIENT_APP_BASE_URL,
@@ -114,8 +113,6 @@ function createInitialFormData(sellerName: string): CustomerFormData {
     dueDay: 10,
     sellerName,
     notes: '',
-    contractAccepted: false,
-    signatureDataUrl: '',
   };
 }
 
@@ -481,12 +478,6 @@ export default function App() {
     if (!Number.isInteger(formData.dueDay) || formData.dueDay < 1 || formData.dueDay > 28) {
       nextErrors.dueDay = 'Escolha um dia entre 1 e 28.';
     }
-    if (!formData.contractAccepted) {
-      nextErrors.contractAccepted = 'O cliente precisa concordar com os termos do contrato.';
-    }
-    if (!formData.signatureDataUrl) {
-      nextErrors.signature = 'A assinatura digital do cliente é obrigatória.';
-    }
 
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
@@ -582,27 +573,7 @@ export default function App() {
         syncedUpdatedAt: serverTimestamp(),
       });
 
-      const signedAtIso = new Date().toISOString();
-      const contractText = buildContractText({
-        clubName: clubConfig.clubName,
-        clientName: formData.fullName.trim(),
-        clientCpf: formData.cpf.trim(),
-        clientPhone: formData.phone.trim(),
-        address: formData.address.trim(),
-        neighborhood: formData.neighborhood.trim(),
-        planName: selectedPlan.displayName,
-        monthlyValue: selectedPlan.monthlyValue,
-        dueDay: formData.dueDay,
-        sellerName: resolvedSellerName,
-      });
-
-      const contractAuditLine = `Contrato aceito e assinado digitalmente em ${new Date(
-        signedAtIso
-      ).toLocaleString('pt-BR')} (CPF ${formData.cpf.trim()})`;
       const trimmedNotes = formData.notes.trim();
-      const combinedNotes = trimmedNotes
-        ? `${trimmedNotes} | ${contractAuditLine}`
-        : contractAuditLine;
 
       await setDoc(doc(db, 'clubSellerSales', saleId), {
         id: saleId,
@@ -620,8 +591,8 @@ export default function App() {
         dueDay: Number(formData.dueDay),
         accessCode,
         ...(resolvedSellerName ? { sellerName: resolvedSellerName } : {}),
-        notes: combinedNotes,
-        createdAt: signedAtIso,
+        ...(trimmedNotes ? { notes: trimmedNotes } : {}),
+        createdAt: new Date().toISOString(),
         syncedCreatedAt: serverTimestamp(),
         syncedUpdatedAt: serverTimestamp(),
       });
@@ -638,7 +609,6 @@ export default function App() {
         accessCode,
         saleId,
         clientName: formData.fullName.trim(),
-        clientCpf: formData.cpf.trim(),
         clientPhoneDigits: phoneDigits,
         clientPhoneMasked: formData.phone.trim(),
         planDisplayName: selectedPlan.displayName,
@@ -647,9 +617,6 @@ export default function App() {
         dueDay: formData.dueDay,
         sellerName: resolvedSellerName,
         clientAppUrl,
-        signedAt: signedAtIso,
-        signatureDataUrl: formData.signatureDataUrl,
-        contractText,
       });
 
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -709,7 +676,6 @@ export default function App() {
               />
 
               <CustomerForm
-                clubName={clubConfig.clubName}
                 formData={formData}
                 errors={errors}
                 selectedPlan={selectedPlan}

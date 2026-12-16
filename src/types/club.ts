@@ -50,8 +50,6 @@ export interface CustomerFormData {
   dueDay: number;
   sellerName: string;
   notes: string;
-  contractAccepted: boolean;
-  signatureDataUrl: string;
 }
 
 export interface FormErrors {
@@ -62,8 +60,6 @@ export interface FormErrors {
   address?: string;
   dueDay?: string;
   plan?: string;
-  contractAccepted?: string;
-  signature?: string;
 }
 
 export interface ActivatedCustomerResult {
@@ -74,7 +70,6 @@ export interface ActivatedCustomerResult {
   accessCode: string;
   saleId: string;
   clientName: string;
-  clientCpf: string;
   clientPhoneDigits: string;
   clientPhoneMasked: string;
   planDisplayName: string;
@@ -83,7 +78,4 @@ export interface ActivatedCustomerResult {
   dueDay: number;
   sellerName: string;
   clientAppUrl: string;
-  signedAt: string;
-  signatureDataUrl: string;
-  contractText: string;
 }

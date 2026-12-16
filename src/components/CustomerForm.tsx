@@ -1,11 +1,9 @@
-import { type FormEvent, useMemo, useState } from 'react';
-import { CheckCircle2, FileText, Loader2, Maximize2, UserCheck, X } from 'lucide-react';
-import { buildContractText, formatBRL, formatCpf, formatPhone, isValidCpf, onlyDigits } from '../lib/utils';
+import type { FormEvent } from 'react';
+import { CheckCircle2, Loader2, UserCheck } from 'lucide-react';
+import { formatBRL, formatCpf, formatPhone, isValidCpf, onlyDigits } from '../lib/utils';
 import type { CustomerFormData, FormErrors, PlanTemplate } from '../types/club';
-import { SignaturePad } from './SignaturePad';
 
 interface CustomerFormProps {
-  clubName: string;
   formData: CustomerFormData;
   errors: FormErrors;
   selectedPlan: PlanTemplate | undefined;
@@ -22,7 +20,6 @@ const QUICK_DUE_DAYS = [5, 10, 15, 20, 25];
 const ALL_DUE_DAYS = Array.from({ length: 28 }, (_, i) => i + 1);
 
 export function CustomerForm({
-  clubName,
   formData,
   errors,
   selectedPlan,
@@ -31,35 +28,6 @@ export function CustomerForm({
   onChangeField,
   onSubmit,
 }: CustomerFormProps) {
-  const [showContractModal, setShowContractModal] = useState(false);
-
-  const contractText = useMemo(
-    () =>
-      buildContractText({
-        clubName,
-        clientName: formData.fullName,
-        clientCpf: formData.cpf,
-        clientPhone: formData.phone,
-        address: formData.address,
-        neighborhood: formData.neighborhood,
-        planName: selectedPlan?.displayName || 'Pacote de Higienização Programada',
-        monthlyValue: selectedPlan?.monthlyValue ?? 0,
-        dueDay: formData.dueDay,
-        sellerName: formData.sellerName,
-      }),
-    [
-      clubName,
-      formData.fullName,
-      formData.cpf,
-      formData.phone,
-      formData.address,
-      formData.neighborhood,
-      formData.dueDay,
-      formData.sellerName,
-      selectedPlan,
-    ]
-  );
-
   const cpfDigits = onlyDigits(formData.cpf);
   const cpfLooksComplete = cpfDigits.length === 11;
   const cpfIsValid = cpfLooksComplete && isValidCpf(formData.cpf);
@@ -353,76 +321,6 @@ export function CustomerForm({
               />
             </div>
           </div>
-
-          {/* Contrato Digital e Assinatura */}
-          <div className="border-t border-slate-200 pt-5 space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <FileText className="h-5 w-5 text-emerald-700 shrink-0" aria-hidden="true" />
-                <div>
-                  <h3 className="text-base font-bold text-slate-900">
-                    3. Contrato e Assinatura Digital
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    Validade jurídica conforme MP nº 2.200-2/2001 e Lei nº 14.063/2020
-                  </p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setShowContractModal(true)}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 shrink-0"
-              >
-                <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-                Ler inteiro
-              </button>
-            </div>
-
-            <div className="max-h-48 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-700 whitespace-pre-line">
-              {contractText}
-            </div>
-
-            <div>
-              <label
-                className={`flex items-start gap-3 rounded-xl border p-3.5 cursor-pointer transition-colors ${
-                  errors.contractAccepted
-                    ? 'border-rose-400 bg-rose-50/40'
-                    : formData.contractAccepted
-                    ? 'border-emerald-500 bg-emerald-50/40'
-                    : 'border-slate-300 bg-white hover:bg-slate-50'
-                }`}
-              >
-                <input
-                  type="checkbox"
-                  checked={formData.contractAccepted}
-                  onChange={(e) => onChangeField('contractAccepted', e.target.checked)}
-                  className="mt-0.5 h-5 w-5 shrink-0 rounded border-slate-300 text-emerald-600 focus:ring-emerald-600"
-                />
-                <span className="text-xs sm:text-sm leading-relaxed text-slate-800">
-                  Declaro que li e <strong>concordo com todos os termos do contrato</strong>, inclusive com a adesão ao Pacote de Higienização Programada e a <strong>não devolução de valores em dinheiro</strong> após o prazo legal.
-                </span>
-              </label>
-              {errors.contractAccepted && (
-                <p className="mt-1 text-xs font-medium text-rose-600" role="alert">
-                  {errors.contractAccepted}
-                </p>
-              )}
-            </div>
-
-            <div>
-              <SignaturePad
-                value={formData.signatureDataUrl}
-                onChange={(dataUrl) => onChangeField('signatureDataUrl', dataUrl)}
-                hasError={Boolean(errors.signature)}
-              />
-              {errors.signature && (
-                <p className="mt-1 text-xs font-medium text-rose-600" role="alert">
-                  {errors.signature}
-                </p>
-              )}
-            </div>
-          </div>
         </div>
 
         {submitError && (
@@ -465,46 +363,6 @@ export function CustomerForm({
           </button>
         </div>
       </form>
-
-      {showContractModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Contrato completo"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setShowContractModal(false);
-          }}
-        >
-          <div className="flex max-h-[85dvh] w-full max-w-xl flex-col rounded-2xl bg-white text-slate-900 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-              <h3 className="text-base font-bold text-slate-900">
-                Termo de Adesão Completo
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowContractModal(false)}
-                aria-label="Fechar contrato"
-                className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-              >
-                <X className="h-5 w-5" aria-hidden="true" />
-              </button>
-            </div>
-            <div className="overflow-y-auto p-5 text-sm leading-relaxed text-slate-700 whitespace-pre-line">
-              {contractText}
-            </div>
-            <div className="border-t border-slate-200 p-4">
-              <button
-                type="button"
-                onClick={() => setShowContractModal(false)}
-                className="w-full min-h-[46px] rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-500"
-              >
-                Fechar leitura
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </section>
   );
 }
